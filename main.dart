@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 void main() {
@@ -32,7 +33,9 @@ class HomePage extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           'GATIQO',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
       body: const Center(
