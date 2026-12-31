@@ -1,45 +1,12 @@
-
 import 'package:flutter/material.dart';
 
 void main() {
   runApp(const GatiqoApp());
 }
 
-const Color navy = Color(0xFF102D59);
-const Color blue = Color(0xFF2165C5);
-const Color pale = Color(0xFFEAF2FF);
-const Color background = Color(0xFFF5F7FB);
-
-class Train {
-  final String number, name, from, to, departure, arrival;
-  final List<String> coaches;
-
-  const Train({
-    required this.number,
-    required this.name,
-    required this.from,
-    required this.to,
-    required this.departure,
-    required this.arrival,
-    required this.coaches,
-  });
-}
-
-// DEMO DATA ONLY — not verified live railway formations.
-const List<Train> sampleTrains = [
-  Train(number: '15624', name: 'KYQ BG Express',
-    from: 'Kamakhya', to: 'New Delhi',
-    departure: '17:15', arrival: '11:30',
-    coaches: ['L','S1','S2','S3','B1','B2','A1','H1','S4','EOG']),
-  Train(number: '15909', name: 'Avadh Assam Express',
-    from: 'Dibrugarh', to: 'Lalgarh',
-    departure: '09:20', arrival: '16:45',
-    coaches: ['L','S1','S2','B1','B2','B3','A1','S3','S4','EOG']),
-  Train(number: '12505', name: 'North East Express',
-    from: 'Kamakhya', to: 'Anand Vihar',
-    departure: '12:40', arrival: '05:50',
-    coaches: ['L','S1','S2','B1','B2','B3','A1','A2','H1','EOG']),
-];
+const Color navy = Color(0xFF092B59);
+const Color blue = Color(0xFF1769E8);
+const Color paleBlue = Color(0xFFF3F7FD);
 
 class GatiqoApp extends StatelessWidget {
   const GatiqoApp({super.key});
@@ -51,401 +18,516 @@ class GatiqoApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        scaffoldBackgroundColor: background,
+        scaffoldBackgroundColor: paleBlue,
         colorScheme: ColorScheme.fromSeed(seedColor: blue),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: background,
-          foregroundColor: navy,
-          elevation: 0,
-        ),
       ),
-      home: const MainNavigation(),
+      home: const MainScreen(),
     );
   }
 }
 
-class MainNavigation extends StatefulWidget {
-  const MainNavigation({super.key});
+class MainScreen extends StatefulWidget {
+  const MainScreen({super.key});
 
   @override
-  State<MainNavigation> createState() => _MainNavigationState();
+  State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainNavigationState extends State<MainNavigation> {
-  int selected = 0;
-  final Set<String> saved = {};
+class _MainScreenState extends State<MainScreen> {
+  int selectedIndex = 0;
+
+  final pages = const [
+    HomePage(),
+    SearchPage(),
+    PnrPage(),
+    StationPage(),
+    SavedPage(),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      HomeScreen(onSearch: () => setState(() => selected = 1)),
-      SearchScreen(onSaved: (number) {
-        setState(() {
-          if (saved.contains(number)) {
-            saved.remove(number);
-          } else {
-            saved.add(number);
-          }
-        });
-      }),
-      const PnrScreen(),
-      const StationScreen(),
-      SavedScreen(saved: saved),
-    ];
-
     return Scaffold(
-      body: SafeArea(child: pages[selected]),
+      body: IndexedStack(
+        index: selectedIndex,
+        children: pages,
+      ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: selected,
-        onDestinationSelected: (value) =>
-            setState(() => selected = value),
+        selectedIndex: selectedIndex,
+        onDestinationSelected: (index) {
+          setState(() => selectedIndex = index);
+        },
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined), label: 'Home'),
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home, color: blue),
+            label: 'Home',
+          ),
           NavigationDestination(
-            icon: Icon(Icons.search), label: 'Search'),
+            icon: Icon(Icons.train_outlined),
+            label: 'Search',
+          ),
           NavigationDestination(
-            icon: Icon(Icons.confirmation_number_outlined), label: 'PNR'),
+            icon: Icon(Icons.confirmation_number_outlined),
+            label: 'PNR',
+          ),
           NavigationDestination(
-            icon: Icon(Icons.location_on_outlined), label: 'Stations'),
+            icon: Icon(Icons.location_on_outlined),
+            label: 'Stations',
+          ),
           NavigationDestination(
-            icon: Icon(Icons.bookmark_border), label: 'Saved'),
+            icon: Icon(Icons.bookmark_border),
+            label: 'Saved',
+          ),
         ],
       ),
     );
   }
 }
 
-class HomeScreen extends StatelessWidget {
-  final VoidCallback onSearch;
-  const HomeScreen({super.key, required this.onSearch});
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final fromController = TextEditingController(text: 'Guwahati');
+  final toController = TextEditingController(text: 'New Delhi');
+  DateTime journeyDate = DateTime.now();
+
+  @override
+  void dispose() {
+    fromController.dispose();
+    toController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const Row(
-          children: [
-            Icon(Icons.train, color: navy, size: 35),
-            SizedBox(width: 10),
-            Text('GATIQO',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 2,
-                color: navy,
-              )),
-          ],
-        ),
-        const SizedBox(height: 28),
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [navy, blue],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(25),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Row(
             children: [
-              const Text('TRAVEL SMARTER',
-                style: TextStyle(color: Colors.white70,
-                  letterSpacing: 2)),
-              const SizedBox(height: 13),
-              const Text('Your journey,\\nunder control.',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 29,
-                  height: 1.2,
-                  fontWeight: FontWeight.bold,
-                )),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: onSearch,
-                icon: const Icon(Icons.search),
-                label: const Text('Find your train'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: navy,
+              Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: blue,
+                  borderRadius: BorderRadius.circular(14),
                 ),
+                child: const Icon(
+                  Icons.train,
+                  color: Colors.white,
+                  size: 27,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'GATIQO',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      color: navy,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                  Text(
+                    'YOUR JOURNEY, CONNECTED',
+                    style: TextStyle(
+                      fontSize: 9,
+                      letterSpacing: 1.2,
+                      color: Colors.blueGrey,
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              const CircleAvatar(
+                backgroundColor: Color(0xFFE3EDFC),
+                child: Icon(Icons.person_outline, color: navy),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 25),
-        const Text('Quick services',
-          style: TextStyle(fontSize: 19,
-            fontWeight: FontWeight.bold, color: navy)),
-        const SizedBox(height: 13),
-        const Row(
-          children: [
-            QuickTile(Icons.train, 'Tracking'),
-            QuickTile(Icons.event_seat, 'Coach layout'),
-            QuickTile(Icons.confirmation_number, 'PNR'),
-          ],
-        ),
-        const SizedBox(height: 25),
-        const Text('Popular trains',
-          style: TextStyle(fontSize: 19,
-            fontWeight: FontWeight.bold, color: navy)),
-        const SizedBox(height: 12),
-        ...sampleTrains.map((train) =>
-            TrainCard(train: train)),
-        const DemoNotice(),
-      ],
-    );
-  }
-}
-
-class QuickTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  const QuickTile(this.icon, this.label, {super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.only(right: 7),
-        padding: const EdgeInsets.symmetric(vertical: 18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(17),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: blue, size: 26),
-            const SizedBox(height: 8),
-            Text(label, textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-class SearchScreen extends StatefulWidget {
-  final Function(String) onSaved;
-  const SearchScreen({super.key, required this.onSaved});
-
-  @override
-  State<SearchScreen> createState() => _SearchScreenState();
-}
-
-class _SearchScreenState extends State<SearchScreen> {
-  String query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final results = sampleTrains.where((t) =>
-      t.name.toLowerCase().contains(query.toLowerCase()) ||
-      t.number.contains(query) ||
-      t.from.toLowerCase().contains(query.toLowerCase()) ||
-      t.to.toLowerCase().contains(query.toLowerCase())
-    ).toList();
-
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const Text('Find your train',
-          style: TextStyle(fontSize: 25,
-            fontWeight: FontWeight.bold, color: navy)),
-        const SizedBox(height: 18),
-        TextField(
-          onChanged: (v) => setState(() => query = v),
-          decoration: InputDecoration(
-            hintText: 'Train name, number or station',
-            prefixIcon: const Icon(Icons.search),
-            filled: true,
-            fillColor: Colors.white,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide.none,
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
-        ...results.map((t) => TrainCard(
-          train: t,
-          onSave: () => widget.onSaved(t.number),
-        )),
-        if (results.isEmpty)
-          const Text('No matching sample trains found.'),
-        const DemoNotice(),
-      ],
-    );
-  }
-}
-
-class TrainCard extends StatelessWidget {
-  final Train train;
-  final VoidCallback? onSave;
-
-  const TrainCard({super.key, required this.train, this.onSave});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      color: Colors.white,
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(17)),
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(14),
-        title: Text('${train.number} • ${train.name}',
-          style: const TextStyle(fontWeight: FontWeight.bold,
-            color: navy)),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            '${train.from} → ${train.to}\n'
-            '${train.departure}  •  ${train.arrival}',
-          ),
-        ),
-        isThreeLine: true,
-        trailing: const Icon(Icons.arrow_forward_ios, size: 17),
-        onTap: () => Navigator.push(context,
-          MaterialPageRoute(
-            builder: (_) => TrainDetailsScreen(
-              train: train, onSave: onSave),
-          )),
-      ),
-    );
-  }
-}
-
-class TrainDetailsScreen extends StatelessWidget {
-  final Train train;
-  final VoidCallback? onSave;
-
-  const TrainDetailsScreen({
-    super.key,
-    required this.train,
-    this.onSave,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(train.number)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
+          const SizedBox(height: 22),
           Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [navy, blue]),
-              borderRadius: BorderRadius.circular(22),
+                colors: [navy, blue],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(25),
             ),
-            child: Column(
+            child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(train.name,
-                  style: const TextStyle(color: Colors.white,
-                    fontSize: 23, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 22),
+                Text(
+                  'TRAVEL SMARTER',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                    letterSpacing: 2,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 10),
+                Text(
+                  'Your train journey.\nUnder control.',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    height: 1.2,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 17),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    TimePlace(train.departure, train.from),
-                    const Icon(Icons.train, color: Colors.white,
-                      size: 28),
-                    TimePlace(train.arrival, train.to),
+                    Icon(Icons.train, color: Colors.white, size: 42),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Search trains, explore coaches and follow your journey.',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ],
             ),
           ),
           const SizedBox(height: 22),
-          const Text('Coach composition',
-            style: TextStyle(fontSize: 20,
-              fontWeight: FontWeight.bold, color: navy)),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 9,
-            runSpacing: 9,
-            children: train.coaches.map((coach) =>
-              ActionChip(
-                label: Text(coach),
-                backgroundColor: pale,
-                labelStyle: const TextStyle(
-                  color: navy, fontWeight: FontWeight.bold),
-                onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(
-                    builder: (_) => CoachScreen(coach: coach))),
-              )).toList(),
-          ),
-          const SizedBox(height: 18),
           const Text(
-            'Select a coach to explore its seating layout.',
-            style: TextStyle(color: Colors.black54)),
-          const SizedBox(height: 20),
-          OutlinedButton.icon(
-            onPressed: onSave,
-            icon: const Icon(Icons.bookmark_add_outlined),
-            label: const Text('Save this train'),
+            'Plan your journey',
+            style: TextStyle(
+              fontSize: 20,
+              color: navy,
+              fontWeight: FontWeight.bold,
+            ),
           ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
+                BoxShadow(
+                  color: navy.withOpacity(0.06),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                _stationField(
+                  'FROM',
+                  fromController,
+                  Icons.trip_origin,
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    onPressed: () {
+                      final oldFrom = fromController.text;
+                      fromController.text = toController.text;
+                      toController.text = oldFrom;
+                    },
+                    icon: const Icon(Icons.swap_vert, color: blue),
+                  ),
+                ),
+                _stationField(
+                  'TO',
+                  toController,
+                  Icons.location_on_outlined,
+                ),
+                const Divider(height: 28),
+                Row(
+                  children: [
+                    const Icon(Icons.calendar_month, color: blue),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        '${journeyDate.day}/${journeyDate.month}/${journeyDate.year}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        final date = await showDatePicker(
+                          context: context,
+                          initialDate: journeyDate,
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime.now().add(
+                            const Duration(days: 365),
+                          ),
+                        );
+                        if (date != null) {
+                          setState(() => journeyDate = date);
+                        }
+                      },
+                      child: const Text('Change'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: blue,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SearchPage(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.search),
+                    label: const Text(
+                      'SEARCH TRAINS',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          const Text(
+            'Quick access',
+            style: TextStyle(
+              color: navy,
+              fontSize: 19,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _quickCard(
+                Icons.radar,
+                'Live Status',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SearchPage(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              _quickCard(
+                Icons.confirmation_number_outlined,
+                'PNR Status',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PnrPage(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              _quickCard(
+                Icons.event_seat_outlined,
+                'Coach Seats',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const CoachListPage(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
           const DemoNotice(),
         ],
       ),
     );
   }
-}
 
-class TimePlace extends StatelessWidget {
-  final String time, place;
-  const TimePlace(this.time, this.place, {super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _stationField(
+    String label,
+    TextEditingController controller,
+    IconData icon,
+  ) {
+    return Row(
       children: [
-        Text(time, style: const TextStyle(
-          color: Colors.white, fontSize: 22,
-          fontWeight: FontWeight.bold)),
-        Text(place, style: const TextStyle(
-          color: Colors.white70, fontSize: 12)),
+        Icon(icon, color: blue),
+        const SizedBox(width: 12),
+        Expanded(
+          child: TextField(
+            controller: controller,
+            decoration: InputDecoration(
+              labelText: label,
+              border: InputBorder.none,
+              labelStyle: const TextStyle(
+                fontSize: 11,
+                color: Colors.blueGrey,
+              ),
+            ),
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _quickCard(
+    IconData icon,
+    String title,
+    VoidCallback onTap,
+  ) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            vertical: 17,
+            horizontal: 5,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, color: blue, size: 25),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
-class CoachScreen extends StatelessWidget {
-  final String coach;
-  const CoachScreen({super.key, required this.coach});
+class SearchPage extends StatelessWidget {
+  const SearchPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final type = coach.startsWith('A') ? '2A' :
-      coach.startsWith('B') ? '3A' :
-      coach.startsWith('S') ? 'SL' : 'Other';
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const PageHeading(title: 'Train Search'),
+          const Text(
+            'Train search will display results after a railway data service is connected.',
+          ),
+          const SizedBox(height: 18),
+          const DemoNotice(),
+          const SizedBox(height: 18),
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const CoachListPage(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.event_seat),
+            label: const Text('EXPLORE COACH LAYOUTS'),
+          ),
+        ],
+      ),
+    );
+  }
+}class TrainDetailsPage extends StatelessWidget {
+  const TrainDetailsPage({super.key});
 
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('$coach • $type')),
+      appBar: AppBar(title: const Text('Train Details')),
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          Text('$coach Coach Explorer',
-            style: const TextStyle(fontSize: 23,
-              color: navy, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Text('Coach type: $type',
-            style: const TextStyle(color: Colors.black54)),
-          const SizedBox(height: 22),
-          if (type == '3A' || type == 'SL')
-            const ThreeTierBay()
-          else if (type == '2A')
-            const TwoTierBay()
-          else
-            const OtherCoachInfo(),
-          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [navy, blue],
+              ),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('TRAIN INFORMATION',
+                    style: TextStyle(color: Colors.white70)),
+                SizedBox(height: 12),
+                Text(
+                  'Explore your train',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 25,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 10),
+                Text(
+                  'Coach composition and journey details',
+                  style: TextStyle(color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const CoachListPage(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.event_seat),
+            label: const Text('VIEW COACH COMPOSITION'),
+          ),
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const TrackPage(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.location_searching),
+            label: const Text('TRACK TRAIN'),
+          ),
+          const SizedBox(height: 20),
           const DemoNotice(),
         ],
       ),
@@ -453,360 +535,465 @@ class CoachScreen extends StatelessWidget {
   }
 }
 
-class ThreeTierBay extends StatelessWidget {
-  const ThreeTierBay({super.key});
-
-  Widget berth(String number, String type) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.all(3),
-        padding: const EdgeInsets.symmetric(vertical: 15),
-        decoration: BoxDecoration(
-          color: pale,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: blue),
-        ),
-        child: Column(
-          children: [
-            Text(number, style: const TextStyle(
-              color: navy, fontWeight: FontWeight.bold,
-              fontSize: 18)),
-            Text(type, style: const TextStyle(
-              color: blue, fontSize: 11)),
-          ],
-        ),
-      ),
-    );
-  }
+class TrackPage extends StatelessWidget {
+  const TrackPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('3-Tier Sleeper Bay',
-          style: TextStyle(fontWeight: FontWeight.bold,
-            fontSize: 18, color: navy)),
-        const SizedBox(height: 14),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              flex: 6,
-              child: Column(
-                children: [
-                  Row(children: [
-                    berth('1', 'LB'),
-                    berth('2', 'MB'),
-                    berth('3', 'UB'),
-                  ]),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    berth('4', 'LB'),
-                    berth('5', 'MB'),
-                    berth('6', 'UB'),
-                  ]),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Container(
-              width: 18,
-              height: 150,
-              alignment: Alignment.center,
-              child: const RotatedBox(
-                quarterTurns: 3,
-                child: Text('AISLE',
-                  style: TextStyle(fontSize: 9,
-                    color: Colors.black45)),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 2,
-              child: Column(
-                children: [
-                  berth('7', 'SL'),
-                  const SizedBox(height: 12),
-                  berth('8', 'SU'),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        const Text('Window side is beside the main bay.',
-          style: TextStyle(color: Colors.black54,
-            fontSize: 12)),
-        const SizedBox(height: 15),
-        const Text('Next bay',
-          style: TextStyle(fontWeight: FontWeight.bold,
-            color: navy)),
-        Row(children: [
-          berth('9', 'LB'),
-          berth('10', 'MB'),
-          berth('11', 'UB'),
-        ]),
-        Row(children: [
-          berth('12', 'LB'),
-          berth('13', 'MB'),
-          berth('14', 'UB'),
-        ]),
-        Row(children: [
-          berth('15', 'SL'),
-          berth('16', 'SU'),
-        ]),
-      ],
-    );
-  }
-}
-
-class TwoTierBay extends StatelessWidget {
-  const TwoTierBay({super.key});
-
-  Widget berth(String number, String type) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.all(4),
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: pale,
-          border: Border.all(color: blue),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Text('$number • $type',
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: navy,
-            fontWeight: FontWeight.bold)),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const Text('2AC • Two-tier berth preview',
-          style: TextStyle(fontSize: 18,
-            color: navy, fontWeight: FontWeight.bold)),
-        Row(children: [
-          berth('1', 'LB'), berth('2', 'UB'),
-        ]),
-        Row(children: [
-          berth('3', 'LB'), berth('4', 'UB'),
-        ]),
-        const Divider(),
-        Row(children: [
-          berth('5', 'SL'), berth('6', 'SU'),
-        ]),
-      ],
-    );
-  }
-}
-
-class OtherCoachInfo extends StatelessWidget {
-  const OtherCoachInfo({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: const Text(
-        'This coach type needs its own verified seating or '
-        'accommodation layout. A berth diagram is not available '
-        'in this prototype.',
-        style: TextStyle(fontSize: 15, height: 1.5),
-      ),
-    );
-  }
-}
-class PnrScreen extends StatefulWidget {
-  const PnrScreen({super.key});
-
-  @override
-  State<PnrScreen> createState() => _PnrScreenState();
-}
-
-class _PnrScreenState extends State<PnrScreen> {
-  final controller = TextEditingController();
-  String? searchedPnr;
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const Text('PNR Status',
-          style: TextStyle(fontSize: 25,
-            fontWeight: FontWeight.bold, color: navy)),
-        const SizedBox(height: 10),
-        const Text('Check your reservation details.',
-          style: TextStyle(color: Colors.black54)),
-        const SizedBox(height: 22),
-        TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          maxLength: 10,
-          decoration: InputDecoration(
-            hintText: 'Enter 10-digit PNR number',
-            filled: true,
-            fillColor: Colors.white,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: BorderSide.none,
+    return Scaffold(
+      appBar: AppBar(title: const Text('Live Train Status')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: const [
+          Icon(Icons.location_on, size: 55, color: blue),
+          SizedBox(height: 15),
+          Text(
+            'Live train tracking',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: navy,
+              fontSize: 23,
+              fontWeight: FontWeight.bold,
             ),
           ),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            onPressed: () {
-              if (controller.text.trim().length != 10) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Enter a 10-digit PNR number'),
+          SizedBox(height: 20),
+          DemoNotice(),
+          SizedBox(height: 20),
+          RouteStop(title: 'Starting station'),
+          RouteStop(title: 'Intermediate station'),
+          RouteStop(title: 'Next station'),
+          RouteStop(title: 'Destination'),
+        ],
+      ),
+    );
+  }
+}
+
+class RouteStop extends StatelessWidget {
+  final String title;
+
+  const RouteStop({super.key, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: const Icon(Icons.circle_outlined, color: blue),
+      title: Text(title),
+      subtitle: const Text('Route information unavailable'),
+    );
+  }
+}
+
+class CoachListPage extends StatelessWidget {
+  const CoachListPage({super.key});
+
+  static const List<String> coaches = [
+    'H1',
+    'A1',
+    'A2',
+    'B1',
+    'B2',
+    'B3',
+    'S1',
+    'S2',
+    'S3',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Coach Composition')),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const Text(
+            'Select a coach',
+            style: TextStyle(
+              color: navy,
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text('Tap a coach to view its berth layout.'),
+          const SizedBox(height: 18),
+          ...coaches.map((coach) {
+            return InkWell(
+              onTap: () {
+                final type = coach.startsWith('A')
+                    ? '2A'
+                    : coach.startsWith('B')
+                        ? '3A'
+                        : 'SL';
+
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => BerthPage(
+                      coach: coach,
+                      type: type,
+                    ),
                   ),
                 );
-                return;
-              }
-              setState(() => searchedPnr = controller.text.trim());
-            },
-            child: const Text('Check PNR'),
-          ),
-        ),
-        if (searchedPnr != null) ...[
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              'Demo mode: PNR $searchedPnr was entered. '
-              'Connect an authorised railway data provider '
-              'to retrieve actual reservation status.',
-              style: const TextStyle(height: 1.5),
-            ),
-          ),
-        ],
-        const DemoNotice(),
-      ],
-    );
-  }
-}
-
-class StationScreen extends StatefulWidget {
-  const StationScreen({super.key});
-
-  @override
-  State<StationScreen> createState() => _StationScreenState();
-}
-
-class _StationScreenState extends State<StationScreen> {
-  final controller = TextEditingController();
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const Text('Station board',
-          style: TextStyle(fontSize: 25,
-            fontWeight: FontWeight.bold, color: navy)),
-        const SizedBox(height: 10),
-        const Text('Find arrivals and departures.',
-          style: TextStyle(color: Colors.black54)),
-        const SizedBox(height: 20),
-        TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            hintText: 'Enter station name or code',
-            prefixIcon: const Icon(Icons.location_on_outlined),
-            filled: true,
-            fillColor: Colors.white,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: BorderSide.none,
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        FilledButton(
-          onPressed: () {
-            if (controller.text.trim().isEmpty) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Live station information needs a railway data connection.',
+              },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 11),
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE2EAF5)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.train, color: blue, size: 28),
+                    const SizedBox(width: 15),
+                    Expanded(
+                      child: Text(
+                        'Coach $coach',
+                        style: const TextStyle(
+                          color: navy,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const Text(
+                      'VIEW BERTHS',
+                      style: TextStyle(
+                        color: blue,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: blue),
+                  ],
                 ),
               ),
             );
-          },
-          child: const Text('Search station'),
-        ),
-        const SizedBox(height: 20),
-        const DemoNotice(),
-      ],
+          }),
+          const DemoNotice(),
+        ],
+      ),
     );
   }
 }
 
-class SavedScreen extends StatelessWidget {
-  final Set<String> saved;
+class BerthPage extends StatelessWidget {
+  final String coach;
+  final String type;
 
-  const SavedScreen({super.key, required this.saved});
+  const BerthPage({
+    super.key,
+    required this.coach,
+    required this.type,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final items = sampleTrains.where(
-      (t) => saved.contains(t.number),
-    ).toList();
+    final isThreeAC = type == '3A';
 
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const Text('Saved journeys',
-          style: TextStyle(fontSize: 25,
-            fontWeight: FontWeight.bold, color: navy)),
-        const SizedBox(height: 18),
-        if (items.isEmpty)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(30),
-              child: Column(
-                children: [
-                  Icon(Icons.bookmark_border,
-                    size: 55, color: blue),
-                  SizedBox(height: 12),
-                  Text('No saved trains yet.',
-                    style: TextStyle(fontSize: 17,
-                      fontWeight: FontWeight.w600)),
-                  Text('Open a train and tap Save this train.'),
+    return Scaffold(
+      appBar: AppBar(title: Text('Coach $coach • Berth Layout')),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Text(
+            isThreeAC ? '3AC Berth Layout' : '2AC Berth Layout',
+            style: const TextStyle(
+              color: navy,
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Illustrative standard berth arrangement.',
+          ),
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              children: [
+                const Text(
+                  'WINDOW',
+                  style: TextStyle(
+                    color: Colors.blueGrey,
+                    fontSize: 10,
+                    letterSpacing: 2,
+                  ),
+                ),
+                const SizedBox(height: 15),
+                if (isThreeAC) ...[
+                  _berthRow(['1 LB', '2 MB', '3 UB']),
+                  const SizedBox(height: 24),
+                  _berthRow(['4 LB', '5 MB', '6 UB']),
+                  const SizedBox(height: 24),
+                  _sideBerths('7 SL', '8 SU'),
+                ] else ...[
+                  _berthRow(['1 LB', '2 UB']),
+                  const SizedBox(height: 24),
+                  _berthRow(['3 LB', '4 UB']),
+                  const SizedBox(height: 24),
+                  _sideBerths('5 SL', '6 SU'),
                 ],
+                const SizedBox(height: 20),
+                const Divider(),
+                const Text(
+                  'LB = Lower Berth\n'
+                  'MB = Middle Berth\n'
+                  'UB = Upper Berth\n'
+                  'SL = Side Lower\n'
+                  'SU = Side Upper',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.blueGrey,
+                    fontSize: 11,
+                    height: 1.8,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const DemoNotice(),
+        ],
+      ),
+    );
+  }
+
+  Widget _berthRow(List<String> labels) {
+    return Row(
+      children: labels.map((label) {
+        return Expanded(
+          child: Container(
+            height: 75,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE5EFFF),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: blue),
+            ),
+            child: Center(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: navy,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),
-        ...items.map((t) => TrainCard(train: t)),
-        const DemoNotice(),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _sideBerths(String first, String second) {
+    return Row(
+      children: [
+        const Expanded(
+          flex: 3,
+          child: Center(
+            child: Text(
+              'AISLE',
+              style: TextStyle(
+                color: Colors.blueGrey,
+                letterSpacing: 2,
+                fontSize: 10,
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Column(
+            children: [
+              _sideBox(first),
+              const SizedBox(height: 10),
+              _sideBox(second),
+            ],
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _sideBox(String label) {
+    return Container(
+      height: 55,
+      decoration: BoxDecoration(
+        color: const Color(0xFFD9E9FF),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: blue),
+      ),
+      child: Center(
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: navy,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class PnrPage extends StatefulWidget {
+  const PnrPage({super.key});
+
+  @override
+  State<PnrPage> createState() => _PnrPageState();
+}
+
+class _PnrPageState extends State<PnrPage> {
+  final controller = TextEditingController();
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const PageHeading(title: 'PNR Status'),
+          const Text('Enter your 10-digit PNR number.'),
+          const SizedBox(height: 18),
+          TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            maxLength: 10,
+            decoration: InputDecoration(
+              hintText: 'Enter PNR number',
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (controller.text.length != 10) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Enter a valid 10-digit PNR number.'),
+                  ),
+                );
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Live PNR checking is not connected yet.',
+                    ),
+                  ),
+                );
+              }
+            },
+            child: const Text('CHECK PNR'),
+          ),
+          const SizedBox(height: 20),
+          const DemoNotice(),
+        ],
+      ),
+    );
+  }
+}
+
+class StationPage extends StatelessWidget {
+  const StationPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const PageHeading(title: 'Station Live Board'),
+          const Text('Search for a railway station.'),
+          const SizedBox(height: 18),
+          TextField(
+            decoration: InputDecoration(
+              hintText: 'Enter station name or code',
+              prefixIcon: const Icon(Icons.search, color: blue),
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const DemoNotice(),
+        ],
+      ),
+    );
+  }
+}
+
+class SavedPage extends StatelessWidget {
+  const SavedPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SafeArea(
+      child: Padding(
+        padding: EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PageHeading(title: 'Saved Trains'),
+            SizedBox(height: 18),
+            Center(
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.bookmark_border,
+                    color: blue,
+                    size: 55,
+                  ),
+                  SizedBox(height: 12),
+                  Text('No saved trains yet.'),
+                  Text(
+                    'Your favourite trains will appear here.',
+                    style: TextStyle(color: Colors.blueGrey),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PageHeading extends StatelessWidget {
+  final String title;
+
+  const PageHeading({super.key, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 15),
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: navy,
+          fontSize: 25,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
     );
   }
 }
@@ -817,24 +1004,26 @@ class DemoNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(top: 22, bottom: 15),
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF4DD),
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFFE8F1FF),
+        borderRadius: BorderRadius.circular(13),
       ),
       child: const Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, color: Colors.orange),
+          Icon(Icons.info_outline, color: blue, size: 19),
           SizedBox(width: 9),
           Expanded(
             child: Text(
-              'GATIQO preview uses sample information. '
-              'Live train running status, official coach '
-              'composition and real PNR results are not '
-              'connected yet.',
-              style: TextStyle(fontSize: 12, height: 1.4),
+              'Demo interface only. Live train tracking, verified '
+              'timetables, PNR results and actual coach formations '
+              'require an authorised railway data service.',
+              style: TextStyle(
+                color: navy,
+                fontSize: 11,
+                height: 1.5,
+              ),
             ),
           ),
         ],
